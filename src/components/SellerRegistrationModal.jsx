@@ -384,8 +384,13 @@ export default function SellerRegistrationModal({ isOpen, onClose, isPage = fals
       const res = await sendPhoneOtpApi(phone, true);
       if (res && res.success !== false) {
         setOtpSent(true);
-        setMobileOtp('');
-        if (showToast) showToast(`📲 4-digit verification OTP dispatched via SMS to +91 ${phone}!`);
+        if (res.otp) {
+          setMobileOtp(String(res.otp));
+          if (showToast) showToast(`📲 OTP: ${res.otp} (Sent to +91 ${phone})`);
+        } else {
+          setMobileOtp('');
+          if (showToast) showToast(`📲 4-digit verification OTP dispatched via SMS to +91 ${phone}!`);
+        }
       } else {
         if (showToast) showToast(`⚠️ ${res?.message || 'Failed to dispatch SMS OTP. Please try again.'}`);
       }

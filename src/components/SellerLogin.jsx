@@ -23,6 +23,7 @@ export default function SellerLogin() {
   const [phone, setPhone] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [mobileOtp, setMobileOtp] = useState('');
+  const [receivedOtp, setReceivedOtp] = useState('');
   const [loading, setLoading] = useState(false);
   
   // Top-center rectangular error toast notification state
@@ -47,7 +48,13 @@ export default function SellerLogin() {
         return;
       }
       setOtpSent(true);
-      setMobileOtp('');
+      if (res.otp) {
+        setReceivedOtp(String(res.otp));
+        setMobileOtp(String(res.otp));
+      } else {
+        setReceivedOtp('');
+        setMobileOtp('');
+      }
     } catch (err) {
       setTopCenterError(err.message || 'Failed to send login OTP.');
     } finally {
@@ -179,7 +186,7 @@ export default function SellerLogin() {
             </form>
           ) : (
             <form onSubmit={handleVerifyOtpAndLogin} className="space-y-4">
-              <div className="bg-teal-50 p-4 rounded-2xl border border-teal-100 space-y-2">
+              <div className="bg-teal-50 p-4 rounded-2xl border border-teal-100 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-teal-950 text-xs">Enter Mobile OTP</span>
                   <span className="text-[10px] text-teal-700 font-bold bg-teal-100/80 px-2 py-0.5 rounded-md">
@@ -189,6 +196,26 @@ export default function SellerLogin() {
                 <p className="text-[11px] text-teal-700">
                   Verification OTP dispatched to <strong>+91 {phone}</strong>
                 </p>
+
+                {receivedOtp && (
+                  <div className="bg-amber-100/90 border border-amber-300 rounded-xl p-3 flex items-center justify-between shadow-xs animate-in fade-in">
+                    <div className="flex items-center gap-2">
+                      <Sparkles size={16} className="text-amber-700 shrink-0" />
+                      <div>
+                        <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wide block">Your Verification OTP</span>
+                        <span className="font-mono font-black text-base text-amber-950 tracking-widest">{receivedOtp}</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setMobileOtp(receivedOtp)}
+                      className="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-[11px] rounded-lg transition-colors cursor-pointer"
+                    >
+                      Fill OTP
+                    </button>
+                  </div>
+                )}
+
                 <input
                   type="text"
                   maxLength={6}
@@ -196,7 +223,7 @@ export default function SellerLogin() {
                   disabled={loading}
                   value={mobileOtp}
                   onChange={(e) => setMobileOtp(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-teal-200 text-center font-mono tracking-widest text-sm focus:ring-2 focus:ring-brand-yellow outline-hidden bg-white disabled:opacity-60"
+                  className="w-full px-3 py-2.5 rounded-xl border border-teal-200 text-center font-mono tracking-widest text-base font-bold focus:ring-2 focus:ring-brand-yellow outline-hidden bg-white disabled:opacity-60"
                   placeholder="Enter 4-digit OTP"
                 />
               </div>
