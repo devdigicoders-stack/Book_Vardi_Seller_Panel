@@ -376,7 +376,13 @@ export default function ShippingLabelView({
     order.shippingLabelUrl || order.shipmentDetails?.shippingLabelUrl || ''
   );
   const [isFetchingLabel, setIsFetchingLabel] = useState(false);
-  const [activeTab, setActiveTab] = useState('carrier');
+  const [fetchErrorMsg, setFetchErrorMsg] = useState('');
+  const rawStatus = String(order.status || order.overallStatus || '').toLowerCase();
+  const isCancelled = rawStatus.includes('cancel');
+
+  const [activeTab, setActiveTab] = useState(
+    (order.shippingLabelUrl || order.shipmentDetails?.shippingLabelUrl) ? 'carrier' : 'internal'
+  );
   const [copiedAwb, setCopiedAwb] = useState(false);
 
   useEffect(() => {
@@ -390,6 +396,7 @@ export default function ShippingLabelView({
     const orderIdentifier = cleanOrderId || order._id || order.id;
     if (!orderIdentifier) return;
     setIsFetchingLabel(true);
+    setFetchErrorMsg('');
     try {
       const headers = typeof getAuthHeaders === 'function' ? getAuthHeaders() : {};
       const res = await fetch(`${SERVER_URL}/delivery-partners/label/${encodeURIComponent(orderIdentifier)}`, {
@@ -398,19 +405,27 @@ export default function ShippingLabelView({
       const data = await res.json();
       if (data?.success && data?.labelUrl) {
         setCarrierLabelUrl(data.labelUrl);
+        setFetchErrorMsg('');
+      } else {
+        if (isCancelled) {
+          setFetchErrorMsg('This order has been cancelled by the customer. No shipment was dispatched on Shiprocket.');
+        } else {
+          setFetchErrorMsg('Shiprocket official label is not generated yet. Real labels become available once the order is dispatched. You can print the Store Packing Slip (4x6") right now.');
+        }
       }
     } catch (e) {
       console.warn("Could not fetch carrier shipping label:", e.message);
+      setFetchErrorMsg(isCancelled ? 'Order is cancelled. No live shipment on Shiprocket.' : 'Could not reach Shiprocket API. Please use the Store Packing Slip.');
     } finally {
       setIsFetchingLabel(false);
     }
   };
 
   useEffect(() => {
-    if (!carrierLabelUrl && cleanOrderId) {
+    if (!carrierLabelUrl && cleanOrderId && !isCancelled) {
       fetchLiveLabel();
     }
-  }, [cleanOrderId]);
+  }, [cleanOrderId, isCancelled]);
 
   const handleCopyAwb = () => {
     if (awbNumber) {
@@ -621,35 +636,47 @@ export default function ShippingLabelView({
             </div>
           ) : (
             <div className="bg-white rounded-2xl border-2 border-dashed border-amber-300 p-8 text-center space-y-4">
-              <div className="w-16 h-16 bg-amber-100 text-amber-700 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
+              <div className={`w-16 h-16 ${isCancelled ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'} rounded-2xl flex items-center justify-center mx-auto shadow-inner`}>
                 <Truck size={32} />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-black text-gray-900">Official Carrier Shipping Slip</h3>
+                <h3 className="text-base font-black text-gray-900">
+                  {isCancelled ? 'Carrier Label Not Available (Order Cancelled)' : 'Official Carrier Shipping Slip'}
+                </h3>
                 <p className="text-xs text-gray-600 max-w-md mx-auto">
-                  {order.courierName
-                    ? `AWB ${awbNumber} has been generated with ${order.courierName}. Click below to fetch the official PDF label directly from Shiprocket.`
-                    : `Carrier shipment has been created. Click below to fetch the official Delhivery / Amazon Shipping PDF label.`}
+                  {isCancelled
+                    ? `Order #${cleanOrderId} was cancelled by the customer before carrier dispatch. No live shipment was booked on Shiprocket. You can view or print the Store Packing Slip for record-keeping.`
+                    : (order.courierName
+                      ? `AWB ${awbNumber} has been reserved. Click below to fetch the official PDF label directly from Shiprocket once booked.`
+                      : `Carrier shipment has been created. Click below to fetch the official Delhivery / Amazon Shipping PDF label.`)}
                 </p>
+                {fetchErrorMsg && (
+                  <p className="text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-2.5 max-w-lg mx-auto mt-2">
+                    {fetchErrorMsg}
+                  </p>
+                )}
               </div>
 
               <div className="flex justify-center items-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={fetchLiveLabel}
-                  disabled={isFetchingLabel}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl flex items-center gap-2 shadow-md transition-all cursor-pointer"
-                >
-                  <RefreshCw size={14} className={isFetchingLabel ? 'animate-spin' : ''} />
-                  <span>{isFetchingLabel ? 'Fetching Real Label...' : '⚡ Fetch Real Courier Label from Shiprocket'}</span>
-                </button>
+                {!isCancelled && (
+                  <button
+                    type="button"
+                    onClick={fetchLiveLabel}
+                    disabled={isFetchingLabel}
+                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl flex items-center gap-2 shadow-md transition-all cursor-pointer"
+                  >
+                    <RefreshCw size={14} className={isFetchingLabel ? 'animate-spin' : ''} />
+                    <span>{isFetchingLabel ? 'Fetching Real Label...' : '⚡ Fetch Real Courier Label from Shiprocket'}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
                   onClick={() => setActiveTab('internal')}
-                  className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs rounded-xl transition-all cursor-pointer"
+                  className="px-4 py-2.5 bg-teal-800 hover:bg-teal-900 text-white font-bold text-xs rounded-xl transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
                 >
-                  View Store Packing Slip (4x6")
+                  <Printer size={14} />
+                  <span>View & Print Store Packing Slip (4x6")</span>
                 </button>
               </div>
             </div>
