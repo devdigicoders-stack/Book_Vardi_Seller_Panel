@@ -1503,15 +1503,29 @@ export default function OrdersTab() {
                     const isPaid = String(activeOrderModal.paymentStatus || '').toLowerCase() === 'paid' || (activeOrderModal.paymentMethod && !String(activeOrderModal.paymentMethod).toUpperCase().includes('COD'));
 
                     if (isCompleted) {
+                      const finalTxn = activeOrderModal.refundTxnId || activeOrderModal.refundDetails?.refundTxnId || '';
+                      const isRzpRefund = String(finalTxn).startsWith('rfnd_') || String(activeOrderModal.refundDetails?.refundMethod || '').toLowerCase().includes('razorpay');
+
                       return (
-                        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 text-xs flex items-center gap-2">
-                          <CheckCircle2 size={16} className="text-emerald-700 shrink-0" />
-                          <div>
-                            <strong className="font-black text-emerald-950">Refund Settled Successfully: </strong>
-                            <span>Amount of ₹{activeOrderModal.total || activeOrderModal.totalAmount || 0} has been refunded to customer.</span>
-                            {(activeOrderModal.refundTxnId || activeOrderModal.refundDetails?.refundTxnId) && (
-                              <div className="text-[11px] font-mono text-emerald-800 mt-0.5">
-                                <strong>Ref / TXN ID:</strong> {activeOrderModal.refundTxnId || activeOrderModal.refundDetails?.refundTxnId}
+                        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 text-xs flex items-start gap-2.5">
+                          <CheckCircle2 size={18} className="text-emerald-700 shrink-0 mt-0.5" />
+                          <div className="space-y-1 w-full">
+                            <div>
+                              <strong className="font-black text-emerald-950">Refund Settled Successfully: </strong>
+                              <span>Amount of ₹{activeOrderModal.total || activeOrderModal.totalAmount || 0} has been refunded to customer.</span>
+                            </div>
+                            {finalTxn && (
+                              <div className="text-[11px] font-mono text-emerald-800">
+                                <strong>Ref / TXN ID:</strong> {finalTxn}
+                              </div>
+                            )}
+                            {isRzpRefund ? (
+                              <div className="mt-1.5 p-2 bg-blue-50 border border-blue-200 rounded-lg text-[11px] text-blue-900 leading-snug">
+                                ℹ️ <strong>Refund Destination:</strong> This refund was issued via <strong>Razorpay Instant Reversal</strong>. Banking rules strictly reverse the funds back to the <strong>Original Payment Source (the UPI app, Debit Card or Bank Account that customer used to pay online)</strong>, NOT to the manually entered account above.
+                              </div>
+                            ) : (
+                              <div className="mt-1 text-[11px] text-emerald-800">
+                                ✓ Disbursed directly to customer's account/UPI details provided above.
                               </div>
                             )}
                           </div>
