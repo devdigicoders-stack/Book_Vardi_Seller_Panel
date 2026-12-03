@@ -1286,6 +1286,14 @@ export default function FinanceTab() {
           )}
 
           <div className="p-4 rounded-xl bg-gray-50 border border-gray-100 space-y-2 text-xs">
+            {sellerUser?.razorpayAccountId && (
+              <div className="flex justify-between pb-2 mb-2 border-b border-gray-200">
+                <span className="text-gray-500">Razorpay Route ID</span>
+                <span className="font-mono font-bold text-indigo-700">
+                  {sellerUser.razorpayAccountId} ({sellerUser.razorpayRouteStatus || 'active'})
+                </span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-gray-500">Bank Name</span>
               <span className="font-bold text-gray-900">{bankInfo.bankName || 'Not Provided'}</span>
